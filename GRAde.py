@@ -47,74 +47,70 @@ class GARde():
 		self.logger.addHandler(console)
 
 	def filter(self):
-		#samtools view -h N4.trimmed.sorted.bam | awk 'length($10) > 1000 || $1 ~ /^@/' | samtools view -bS > N4.trimmed.sorted.filtered.bam
-		tempFq = self.outdir + "/" + self.samplename + ".temp.fq"
-		tempBam = self.outdir + "/" + self.samplename + ".uncorrected.bam"
-		outfile = self.outdir + "/" + self.samplename + ".filtered.fastq"
+		import os
 
-		## mapping onto chr8 and excluding too short reads
-		mapping = """${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
-			${samtools} sort -@ ${thread} -O BAM > ${out}"""
+		tempFq = os.path.join(self.outdir, f"{self.samplename}.temp.fq")
+		tempBam = os.path.join(self.outdir, f"{self.samplename}.uncorrected.bam")
+		filteredBam = os.path.join(self.outdir, f"{self.samplename}.filtered.bam")
+		outfile = os.path.join(self.outdir, f"{self.samplename}.filtered.fastq")
 
-		command = string.Template(mapping).safe_substitute({
+		# Step 1: Map reads to reference using ngmlr
+		mapping_cmd = string.Template("""${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
+			${samtools} sort -@ ${thread} -O BAM > ${out}""").safe_substitute({
 			"ref": os.path.join(self.db, self.config["db"]["genome"]),
-			"fq" : self.fastq,
-			"len": self.minReadLength,
+			"fq": self.fastq,
 			"thread": self.thread,
 			"out": tempBam,
 			"ngmlr": self.config["software"]["ngmlr"],
 			"samtools": self.config["software"]["samtools"]
-			})
-		print("[COMMEND]", command)
-		subprocess.call(command, shell = True)
-
-		## index temp bam file
-		bamindex = "${samtools} index %s" % tempBam
-		command = string.Template(bamindex).safe_substitute({
-			"samtools": self.config["software"]["samtools"]
 		})
-		print("[COMMEND]", command)
-		subprocess.call(command, shell = True)
+		print("[COMMAND] Mapping:", mapping_cmd)
+		subprocess.check_call(mapping_cmd, shell=True)
 
-		## retrive reads at the CYP11B1/CYP11B2 loci
-		template = """${samtools} view -h ${bam} 'chr8:142872206-142918080' | \
-			awk 'length($10) > ${minlen} || $1 ~ /^@/' | \
-			awk 'length($10) < ${maxlen} || $1 ~ /^@/' | \
-			${samtools} view -bS | \
-			${bedtools} bamtofastq -i stdin -fq ${out}"""
+		# Step 2: Index BAM
+		index_cmd = f"{self.config['software']['samtools']} index {tempBam}"
+		print("[COMMAND] Indexing:", index_cmd)
+		subprocess.check_call(index_cmd, shell=True)
 
-		command = string.Template(template).safe_substitute({
-			"bam": tempBam,
-			"out": outfile,
-			"minlen": self.minReadLength,
-			"maxlen": self.maxReadLength,
-			"samtools": self.config["software"]["samtools"],
-			"bedtools": self.config["software"]["bedtools"]
-			})
+		# Step 3: Filter reads by region and length, then write to new BAM
+		filter_cmd = f"""{self.config["software"]["samtools"]} view -h {tempBam} 'chr8:142872206-142918080' | \
+	awk 'length($10) > {self.minReadLength} || $1 ~ /^@/' | \
+	awk 'length($10) < {self.maxReadLength} || $1 ~ /^@/' | \
+	{self.config["software"]["samtools"]} view -bS - > {filteredBam}"""
+		print("[COMMAND] Filtering:", filter_cmd)
+		subprocess.check_call(filter_cmd, shell=True)
 
-		subprocess.check_call(command, shell = True)
+		# Step 4: Convert filtered BAM to FASTQ
+		bam2fastq_cmd = f"""{self.config["software"]["bedtools"]} bamtofastq -i {filteredBam} -fq {outfile}"""
+		print("[COMMAND] BAM to FASTQ:", bam2fastq_cmd)
+		subprocess.check_call(bam2fastq_cmd, shell=True)
 
-		#os.remove(tempBam)
-		#os.remove(tempBam + ".bai")
+		# Optionally clean up intermediates
+		# os.remove(tempBam)
+		# os.remove(tempBam + ".bai")
+		# os.remove(filteredBam)
+
 		return outfile
 
+
 	def read_correction(self, fastq):
-		#correct reads
+		# Correct reads using Canu (modern version)
 		template = """${canu} -correct -p ${samplename} -d ${outdir} \
-			genomeSize=5k overlapper=mhap utgReAlign=true stopOnReadQuality=false \
-			-nanopore-raw ${fq}"""
+			genomeSize=5k correctedErrorRate=0.144 -nanopore-raw ${fq}"""
 
 		command = string.Template(template).safe_substitute({
 			"samplename": self.samplename,
 			"outdir": self.outdir,
 			"fq": fastq,
 			"canu": self.config["software"]["canu"]
-			})
-		print("[COMMEND]",command)
-		subprocess.check_call(command, shell = True)
+		})
 
-		corrected = self.outdir + "/" + self.samplename + ".correctedReads.fasta.gz"
+		print("[COMMEND]", command)
+		subprocess.check_call(command, shell=True)
+
+		corrected = os.path.join(self.outdir, self.samplename + ".correctedReads.fasta.gz")
 		return corrected
+
 
 	def mapping(self, fastq):
 		outfile = self.outdir + "/" + self.samplename + ".ngmlr.bam"

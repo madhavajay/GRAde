@@ -12,9 +12,9 @@ with open(b1) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        blank = next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -41,9 +41,9 @@ with open(b2) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        blank = next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -68,8 +68,8 @@ with open(b2) as f:
             else:
             	out_seq += origin
 
-print ">temp_fasta"
-print out_seq
+print(">temp_fasta")
+print(out_seq)
 
 #diff_match(b2, "B1", db, reg)
 #diff_match(b1, "B2", db, reg)

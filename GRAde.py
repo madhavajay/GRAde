@@ -64,12 +64,12 @@ class GARde():
 			"ngmlr": self.config["software"]["ngmlr"],
 			"samtools": self.config["software"]["samtools"]
 		})
-		print("[COMMAND] Mapping:", mapping_cmd)
+		print(("[COMMAND] Mapping:", mapping_cmd))
 		subprocess.check_call(mapping_cmd, shell=True)
 
 		# Step 2: Index BAM
 		index_cmd = f"{self.config['software']['samtools']} index {tempBam}"
-		print("[COMMAND] Indexing:", index_cmd)
+		print(("[COMMAND] Indexing:", index_cmd))
 		subprocess.check_call(index_cmd, shell=True)
 
 		# Step 3: Filter reads by region and length, then write to new BAM
@@ -77,12 +77,12 @@ class GARde():
 	awk 'length($10) > {self.minReadLength} || $1 ~ /^@/' | \
 	awk 'length($10) < {self.maxReadLength} || $1 ~ /^@/' | \
 	{self.config["software"]["samtools"]} view -bS - > {filteredBam}"""
-		print("[COMMAND] Filtering:", filter_cmd)
+		print(("[COMMAND] Filtering:", filter_cmd))
 		subprocess.check_call(filter_cmd, shell=True)
 
 		# Step 4: Convert filtered BAM to FASTQ
 		bam2fastq_cmd = f"""{self.config["software"]["bedtools"]} bamtofastq -i {filteredBam} -fq {outfile}"""
-		print("[COMMAND] BAM to FASTQ:", bam2fastq_cmd)
+		print(("[COMMAND] BAM to FASTQ:", bam2fastq_cmd))
 		subprocess.check_call(bam2fastq_cmd, shell=True)
 
 		# Optionally clean up intermediates
@@ -105,7 +105,7 @@ class GARde():
 			"canu": self.config["software"]["canu"]
 		})
 
-		print("[COMMEND]", command)
+		print(("[COMMEND]", command))
 		subprocess.check_call(command, shell=True)
 
 		corrected = os.path.join(self.outdir, self.samplename + ".correctedReads.fasta.gz")

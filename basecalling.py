@@ -17,7 +17,7 @@ flappie = "/home/chialanghsu/usr/bin/flappie"
 cmd = """%s ${fast5} > ${fastq}""" % flappie
 
 if not os.path.exists(outdir):
-    print("Error: %s does not exist" % outdir)
+    print(("Error: %s does not exist" % outdir))
     sys.exit(1)
 
 for sub in os.listdir(indir):

@@ -35,9 +35,9 @@ def aln_parsing(fn, trim_min, trim_max):
 	    for _ in range(4):
 	        next(f)
 	    for target in f:
-	        aln = f.next().strip()
-	        query = f.next()
-	        blank = f.next()
+	        aln = next(f).strip()
+	        query = next(f)
+	        blank = next(f)
 	        target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
 	        query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
 	        target_site = int(prog.search(target).group(1)) - 1
@@ -61,9 +61,9 @@ def major_sites():
 	    for _ in range(4):
 	        next(f)
 	    for target in f:
-	        aln = f.next().strip()
-	        query = f.next()
-	        blank = f.next()
+	        aln = next(f).strip()
+	        query = next(f)
+	        blank = next(f)
 	        b1_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
 	        b2_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
 	        b1_site = int(prog.search(target).group(1)) - 1
@@ -89,7 +89,7 @@ b2_fa = fasta_parsing(os.path.join(source, 'CYP11B2_4k.fasta'), b2_min, b2_max)
 b1_major, b2_major = major_sites()
 
 
-print "Pos\tCount\tMis\tRate\tMajor\tGene"
+print("Pos\tCount\tMis\tRate\tMajor\tGene")
 ### CYP11B1
 b1_count = [0.0] * (b1_max - b1_min + 1)
 b1_mismatch = [0.0] * (b1_max - b1_min + 1)
@@ -109,7 +109,7 @@ for j in range(len(b1_count)):
 	mismatch = b1_mismatch[j]
 	rate =  mismatch / count
 	isMajor = 'Yes' if pos in b1_major else 'No'
-	print "%i\t%i\t%i\t%.3f\t%s\t%s" %  (pos, count, mismatch, rate, isMajor, "CYP11B1")
+	print("%i\t%i\t%i\t%.3f\t%s\t%s" %  (pos, count, mismatch, rate, isMajor, "CYP11B1"))
 
 b2_count = [0.0] * (b2_max - b2_min + 1)
 b2_mismatch = [0.0] * (b2_max - b2_min + 1)
@@ -130,4 +130,4 @@ for j in range(len(b2_count)):
 	mismatch = b2_mismatch[j]
 	rate =  mismatch / count
 	isMajor = 'Yes' if pos in b2_major else 'No'
-	print "%i\t%i\t%i\t%.3f\t%s\t%s" %  (pos, count, mismatch, rate, isMajor, "CYP11B2")
+	print("%i\t%i\t%i\t%.3f\t%s\t%s" %  (pos, count, mismatch, rate, isMajor, "CYP11B2"))

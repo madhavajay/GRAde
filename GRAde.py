@@ -1,15 +1,18 @@
 #from sqlalchemy.ext.declarative import declarative_base
 #import vcf
-import logging
-import json
 import argparse
+import gzip
+import json
+import logging
+
 #from lib.common import Common
 import os
+import string
+import subprocess
+
 #from lib.common import MetaClass
 import sys
-import subprocess
-import string
-import gzip
+
 
 #class mMinION(Common):
 class GARde():
@@ -226,6 +229,9 @@ def main():
 	parser.add_argument('--maxReadLength', required = False, default = 5000)
 	parser.add_argument('--thread', required = False, default = 8)
 	parser.add_argument('--skipCorrection', required = False, action = 'store_true')
+	parser.add_argument('--useSpades', required=False, action='store_true',
+                    help='Use SPAdes instead of Canu for read correction')
+
 
 	toolDir = os.path.dirname(os.path.abspath(sys.argv[0]))
 
@@ -241,14 +247,42 @@ def main():
 	m = GARde(args, toolDir)
 	fq = m.filter()
 
-	if args.skipCorrection:
+	if args.useSpades:
+		# Run SPAdes
+		spades_outdir = os.path.join(args.outdir, "spades_output")
+		spades_cmd = f"spades.py --only-assembler -s {fq} -o {spades_outdir}"
+		print(f"[COMMAND] Running SPAdes:\n{spades_cmd}")
+		subprocess.check_call(spades_cmd, shell=True)
+
+		# Confirm contigs file exists
+		contigs_fa = os.path.join(spades_outdir, "contigs.fasta")
+		if not os.path.isfile(contigs_fa):
+			raise FileNotFoundError(f"[ERROR] SPAdes did not produce contigs.fasta at: {contigs_fa}")
+
+		# Flatten to 2-line FASTA and gzip
+		contigs_fixed_gz = os.path.join(spades_outdir, "contigs.fixed.fasta.gz")
+		fix_cmd = f"seqtk seq -A {contigs_fa} | gzip > {contigs_fixed_gz}"
+		print(f"[COMMAND] Fixing and gzipping contigs.fasta for read_correction_2nd:\n{fix_cmd}")
+		subprocess.check_call(fix_cmd, shell=True)
+
+		# Run correction
+		print(f"[COMMAND] Calling read_correction_2nd on: {contigs_fixed_gz}")
+		m.read_correction_2nd(contigs_fixed_gz)
+
+		print(f"[COMMAND] Mapping corrected contigs:\n{contigs_fa}")
+		bam = m.mapping(contigs_fa)
+
+
+	elif args.skipCorrection:
 		fa = m.fqTofa(fq)
 		m.read_correction_2nd(fa)
 		bam = m.mapping(fq)
+
 	else:
 		corrected_fasta = m.read_correction(fq)
 		m.read_correction_2nd(corrected_fasta)
 		bam = m.mapping(corrected_fasta)
+
 
 	#bam2 = m.mapping_minimap2(corrected_fastq)
 

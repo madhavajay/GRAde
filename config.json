@@ -13,12 +13,19 @@
 	  "blackList": "blackpoistion.txt"
   },
   "software": {
-    "[Example]":"/path/to/software",
+    "[Example]": "/path/to/software",
     "samtools": "samtools",
     "ngmlr": "ngmlr",
     "bedtools": "bedtools",
     "canu": "canu",
     "minimap2": "minimap2",
     "ssw_test": "ssw_test"
+  },
+  "canu": {
+    "genomeSize": "5k",
+    "extraArgs": [
+      "maxMemory=6",
+      "maxThreads=4"
+    ]
   }
 }

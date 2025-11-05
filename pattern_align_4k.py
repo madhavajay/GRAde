@@ -14,9 +14,9 @@ with open(b1) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        blank = next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -24,7 +24,7 @@ with open(b1) as f:
         for i in range(len(aln)):
             #if target_seq[i] != "-": target_site += 1
             if query_seq[i] != "-":
-            	query_site += 1
+                query_site += 1
             if target_seq[i] != "-":
                 target_site += 1
 
@@ -37,16 +37,16 @@ with open(b1) as f:
             #if origin == "-": origin = ''
             #if modified == "-": modified = ''
             #if aln[i] == "*" or aln[i] == " ":
-            	#print query_site, origin, modified, pattern
-            	#B1_edit_table[query_site] = {"origin": origin, "modified": modified, "pattern": pattern}
+                #print query_site, origin, modified, pattern
+                #B1_edit_table[query_site] = {"origin": origin, "modified": modified, "pattern": pattern}
 
 with open(b2) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        blank = next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -63,7 +63,7 @@ with open(b2) as f:
                 align[query_site][3] = target_seq[i]
                 align[query_site][4] = 142910559 + target_site - 1
 
-for k, v in align.iteritems():
+for k, v in align.items():
     if v[0] == v[1] == v[3]:
         align[k].append("M")
     elif v[0] == v[1] and v[0] != v[3]:
@@ -73,9 +73,9 @@ for k, v in align.iteritems():
     else:
         align[k].append("N")
 
-for k, v in align.iteritems():
+for k, v in align.items():
     if not(v[1] == "-" and v[3] == "-"):
-        print "%i\t%s\t%s\t%s\t%s\t%s\t%s" % (k, v[0], v[1], str(v[2]), v[3], str(v[4]), v[5])
+        print("%i\t%s\t%s\t%s\t%s\t%s\t%s" % (k, v[0], v[1], str(v[2]), v[3], str(v[4]), v[5]))
 
 
 """

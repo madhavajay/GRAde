@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import sys
 
@@ -17,10 +17,24 @@ with open(diffFile) as f:
     for line in f:
         data = line.strip().split("\t")
         if data[4] in res and data[5] in res:
-            print "%i\t%s\t%s\t%s" % (index, "\t".join(data), "\t".join(res[data[4]]), "\t".join(res[data[5]]))
+            print(
+                "{index}\t{diff}\t{res_left}\t{res_right}".format(
+                    index=index,
+                    diff="\t".join(data),
+                    res_left="\t".join(res[data[4]]),
+                    res_right="\t".join(res[data[5]]),
+                )
+            )
         elif data[4] in res:
-            print "%i\t%s\t%s\tNA\tNA\tNA" % (index, "\t".join(data), "\t".join(res[data[4]]))
+            print(
+                "{index}\t{diff}\t{res_left}\tNA\tNA\tNA".format(
+                    index=index, diff="\t".join(data), res_left="\t".join(res[data[4]])
+                )
+            )
         elif data[5] in res:
-            print "%i\t%s\tNA\tNA\tNA\t%s" % (index, "\t".join(data), "\t".join(res[data[5]]))
+            print(
+                "{index}\t{diff}\tNA\tNA\tNA\t{res_right}".format(
+                    index=index, diff="\t".join(data), res_right="\t".join(res[data[5]])
+                )
+            )
         index += 1
-

@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import sys
 import re
@@ -38,9 +38,9 @@ def diff_match(fn, tag, db, reg):
         for _ in range(4):
             next(f)
         for target in f:
-            aln = f.next().strip()
-            query = f.next()
-            blank = f.next()
+            aln = next(f).strip()
+            query = next(f)
+            next(f)
             target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
             query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
             target_site = int(prog.search(target).group(1)) - 1
@@ -58,8 +58,17 @@ def diff_match(fn, tag, db, reg):
                         current_index = reg.index(str(target_site))
                         dist = current_index - pre_index
                         pre_index = current_index
-                        print "%i\t%s\t%s\t%s\t%s\t%i\t%s" % (query_site, tag, target_site, target_seq[i], query_seq[i], dist, genome_pos)
+                        print(
+                            "{query_site}\t{tag}\t{target_site}\t{target_base}\t{query_base}\t{dist}\t{genome_pos}".format(
+                                query_site=query_site,
+                                tag=tag,
+                                target_site=target_site,
+                                target_base=target_seq[i],
+                                query_base=query_seq[i],
+                                dist=dist,
+                                genome_pos=genome_pos,
+                            )
+                        )
 
 diff_match(b2, "B1", db, reg)
 diff_match(b1, "B2", db, reg)
-

@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 #from sqlalchemy.ext.declarative import declarative_base
 #import vcf
 import logging
@@ -48,25 +50,38 @@ class GARde():
 
 	def filter(self):
 		#samtools view -h N4.trimmed.sorted.bam | awk 'length($10) > 1000 || $1 ~ /^@/' | samtools view -bS > N4.trimmed.sorted.filtered.bam
-		tempFq = self.outdir + "/" + self.samplename + ".temp.fq"
 		tempBam = self.outdir + "/" + self.samplename + ".uncorrected.bam"
 		outfile = self.outdir + "/" + self.samplename + ".filtered.fastq"
 
 		## mapping onto chr8 and excluding too short reads
-		mapping = """${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
-			${samtools} sort -@ ${thread} -O BAM > ${out}"""
-
-		command = string.Template(mapping).safe_substitute({
-			"ref": os.path.join(self.db, self.config["db"]["genome"]),
-			"fq" : self.fastq,
-			"len": self.minReadLength,
-			"thread": self.thread,
-			"out": tempBam,
-			"ngmlr": self.config["software"]["ngmlr"],
-			"samtools": self.config["software"]["samtools"]
+		ngmlr_path = self.config["software"].get("ngmlr")
+		if ngmlr_path:
+			mapping = """${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
+				${samtools} sort -@ ${thread} -O BAM > ${out}"""
+			command = string.Template(mapping).safe_substitute({
+				"ref": os.path.join(self.db, self.config["db"]["genome"]),
+				"fq": self.fastq,
+				"thread": self.thread,
+				"out": tempBam,
+				"ngmlr": ngmlr_path,
+				"samtools": self.config["software"]["samtools"],
+			})
+		else:
+			mmi_index = self.config["db"].get("mmi_index")
+			if not mmi_index:
+				raise RuntimeError("Minimap2 selected but no mmi_index specified in config.json")
+			mapping = """${minimap2} -ax map-ont -t ${thread} ${ref} ${fq} | \
+				${samtools} sort -@ ${thread} -O BAM > ${out}"""
+			command = string.Template(mapping).safe_substitute({
+				"ref": os.path.join(self.db, mmi_index),
+				"fq": self.fastq,
+				"thread": self.thread,
+				"out": tempBam,
+				"minimap2": self.config["software"]["minimap2"],
+				"samtools": self.config["software"]["samtools"],
 			})
 		print("[COMMEND]", command)
-		subprocess.call(command, shell = True)
+		subprocess.check_call(command, shell=True)
 
 		## index temp bam file
 		bamindex = "${samtools} index %s" % tempBam
@@ -77,60 +92,117 @@ class GARde():
 		subprocess.call(command, shell = True)
 
 		## retrive reads at the CYP11B1/CYP11B2 loci
-		template = """${samtools} view -h ${bam} 'chr8:142872206-142918080' | \
-			awk 'length($10) > ${minlen} || $1 ~ /^@/' | \
-			awk 'length($10) < ${maxlen} || $1 ~ /^@/' | \
-			${samtools} view -bS | \
-			${bedtools} bamtofastq -i stdin -fq ${out}"""
+		region = "chr8:142872206-142918080"
+		region_bam = os.path.join(self.outdir, f"{self.samplename}.region.bam")
+		raw_fastq = os.path.join(self.outdir, f"{self.samplename}.region.fastq")
 
-		command = string.Template(template).safe_substitute({
-			"bam": tempBam,
-			"out": outfile,
-			"minlen": self.minReadLength,
-			"maxlen": self.maxReadLength,
-			"samtools": self.config["software"]["samtools"],
-			"bedtools": self.config["software"]["bedtools"]
-			})
+		samtools = self.config["software"]["samtools"]
 
-		subprocess.check_call(command, shell = True)
+		view_cmd = [
+			samtools,
+			"view",
+			"-b",
+			"-o",
+			region_bam,
+			tempBam,
+			region,
+		]
+		print("[COMMEND]", " ".join(view_cmd))
+		subprocess.check_call(view_cmd)
+
+		with open(raw_fastq, "w", encoding="utf-8") as fh:
+			fastq_cmd = [samtools, "fastq", region_bam]
+			print("[COMMEND]", " ".join(fastq_cmd))
+			subprocess.check_call(fastq_cmd, stdout=fh)
+
+		self._filter_fastq_by_length(raw_fastq, outfile, int(self.minReadLength), int(self.maxReadLength))
+
+		for leftover in [raw_fastq, region_bam, region_bam + ".bai"]:
+			if os.path.exists(leftover):
+				os.remove(leftover)
 
 		#os.remove(tempBam)
 		#os.remove(tempBam + ".bai")
 		return outfile
 
+	def _filter_fastq_by_length(self, source, dest, min_len, max_len):
+		with open(source, "r", encoding="utf-8") as src, open(dest, "w", encoding="utf-8") as dst:
+			while True:
+				header = src.readline()
+				if not header:
+					break
+				seq = src.readline()
+				plus = src.readline()
+				qual = src.readline()
+				if not qual:
+					break
+
+				sequence = seq.rstrip("\n\r")
+				if min_len <= len(sequence) <= max_len:
+					dst.write(header)
+					dst.write(sequence + "\n")
+					dst.write(plus)
+					dst.write(qual)
+
+	def _prepare_mapping_input(self, read_path):
+		if read_path.endswith(".gz"):
+			unzipped = os.path.join(self.outdir, os.path.basename(read_path[:-3]))
+			with gzip.open(read_path, "rt") as src, open(unzipped, "w", encoding="utf-8") as dst:
+				for chunk in src:
+					dst.write(chunk)
+			return unzipped, True
+		return read_path, False
+
 	def read_correction(self, fastq):
 		#correct reads
-		template = """${canu} -correct -p ${samplename} -d ${outdir} \
-			genomeSize=5k overlapper=mhap utgReAlign=true stopOnReadQuality=false \
-			-nanopore-raw ${fq}"""
-
-		command = string.Template(template).safe_substitute({
-			"samplename": self.samplename,
-			"outdir": self.outdir,
-			"fq": fastq,
-			"canu": self.config["software"]["canu"]
-			})
-		print("[COMMEND]",command)
-		subprocess.check_call(command, shell = True)
+		canu = self.config["software"]["canu"]
+		genome_size = self.config.get("pipeline", {}).get("genomeSize", "5k")
+		command = [
+			canu,
+			"-correct",
+			"-p",
+			self.samplename,
+			"-d",
+			self.outdir,
+			f"genomeSize={genome_size}",
+			"-nanopore-raw",
+			fastq,
+		]
+		print("[COMMEND]", " ".join(command))
+		subprocess.check_call(command)
 
 		corrected = self.outdir + "/" + self.samplename + ".correctedReads.fasta.gz"
 		return corrected
 
 	def mapping(self, fastq):
+		use_ngmlr = self.config.get("pipeline", {}).get("use_ngmlr", True)
+		if not use_ngmlr:
+			self.logger.info("Skipping ngmlr; using minimap2 for mapping")
+			return self.mapping_minimap2(fastq)
 		outfile = self.outdir + "/" + self.samplename + ".ngmlr.bam"
-		mapping = """${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
+		mapping_tmpl = """${ngmlr} -r ${ref} -t ${thread} -q ${fq} -x ont | \
 			${samtools} sort -@ ${thread} -O BAM > ${out}"""
 
-		command = string.Template(mapping).safe_substitute({
-			"ref": os.path.join(self.db, self.config["db"]["genome"]),
-			"fq" : fastq,
-			"thread": self.thread,
-			"out": outfile,
-			"ngmlr": self.config["software"]["ngmlr"],
-			"samtools": self.config["software"]["samtools"]
+		fq_path, cleanup = self._prepare_mapping_input(fastq)
+		try:
+			command = string.Template(mapping_tmpl).safe_substitute({
+				"ref": os.path.join(self.db, self.config["db"]["genome"]),
+				"fq": fq_path,
+				"thread": self.thread,
+				"out": outfile,
+				"ngmlr": self.config["software"]["ngmlr"],
+				"samtools": self.config["software"]["samtools"],
 			})
-		print(command)
-		subprocess.check_call(command, shell = True)
+			print(command)
+			try:
+				subprocess.check_call(command, shell=True)
+			except subprocess.CalledProcessError:
+				self.logger.warning("ngmlr failed; attempting fallback to minimap2")
+				return self.mapping_minimap2(fastq)
+		finally:
+			if cleanup and os.path.exists(fq_path):
+				os.remove(fq_path)
+
 		## index temp bam file
 		subprocess.check_call("samtools index %s" % outfile, shell = True)
 
@@ -141,16 +213,21 @@ class GARde():
 		mapping = """${minimap2} -ax map-ont -t ${thread} -a ${ref} ${fq} | \
 			${samtools} sort -@ ${thread} -O BAM > ${out}"""
 
-		command = string.Template(mapping).safe_substitute({
-			"ref": os.path.join(self.db, self.config["db"]["mmi_index"]),
-			"fq" : fastq,
-			"thread": self.thread,
-			"out": outfile,
-			"minimap2": self.config["softwate"]["minimap2"],
-			"samtools": self.config["software"]["samtools"]
+		fq_path, cleanup = self._prepare_mapping_input(fastq)
+		try:
+			command = string.Template(mapping).safe_substitute({
+				"ref": os.path.join(self.db, self.config["db"]["mmi_index"]),
+				"fq": fq_path,
+				"thread": self.thread,
+				"out": outfile,
+				"minimap2": self.config["software"]["minimap2"],
+				"samtools": self.config["software"]["samtools"]
 			})
-		print(command)
-		subprocess.check_call(command, shell = True)
+			print(command)
+			subprocess.check_call(command, shell=True)
+		finally:
+			if cleanup and os.path.exists(fq_path):
+				os.remove(fq_path)
 		## index temp bam file
 		subprocess.check_call("samtools index %s" % outfile, shell = True)
 

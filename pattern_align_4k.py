@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import sys
 import re
@@ -14,9 +14,9 @@ with open(b1) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -24,7 +24,7 @@ with open(b1) as f:
         for i in range(len(aln)):
             #if target_seq[i] != "-": target_site += 1
             if query_seq[i] != "-":
-            	query_site += 1
+                query_site += 1
             if target_seq[i] != "-":
                 target_site += 1
 
@@ -44,9 +44,9 @@ with open(b2) as f:
     for _ in range(4):
         next(f)
     for target in f:
-        aln = f.next().strip()
-        query = f.next()
-        blank = f.next()
+        aln = next(f).strip()
+        query = next(f)
+        next(f)
         target_seq = re.search(r'\s+([ATCG-]+)\s+', target).group(1)
         query_seq = re.search(r'\s+([ATCG-]+)\s+', query).group(1)
         target_site = int(prog.search(target).group(1)) - 1
@@ -63,7 +63,7 @@ with open(b2) as f:
                 align[query_site][3] = target_seq[i]
                 align[query_site][4] = 142910559 + target_site - 1
 
-for k, v in align.iteritems():
+for k, v in align.items():
     if v[0] == v[1] == v[3]:
         align[k].append("M")
     elif v[0] == v[1] and v[0] != v[3]:
@@ -73,9 +73,19 @@ for k, v in align.iteritems():
     else:
         align[k].append("N")
 
-for k, v in align.iteritems():
+for k, v in align.items():
     if not(v[1] == "-" and v[3] == "-"):
-        print "%i\t%s\t%s\t%s\t%s\t%s\t%s" % (k, v[0], v[1], str(v[2]), v[3], str(v[4]), v[5])
+        print(
+            "{k}\t{q}\t{t1}\t{pos1}\t{t2}\t{pos2}\t{status}".format(
+                k=k,
+                q=v[0],
+                t1=v[1],
+                pos1=v[2],
+                t2=v[3],
+                pos2=v[4],
+                status=v[5],
+            )
+        )
 
 
 """
@@ -86,7 +96,7 @@ min_offset = 5
 
 b1_break = ''
 b2_break = ''
-for k, v in align.iteritems():
+for k, v in align.items():
     if v[0] == v[1] and v[0] != v[3]:
         #b2_break = v[4]
         current_seq = "B1"

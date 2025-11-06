@@ -1,0 +1,40 @@
+                          original      original
+                         raw reads     raw reads
+category                w/overlaps  w/o/overlaps
+-------------------- ------------- -------------
+Number of Reads                230          1369
+Number of Bases             898867        104100
+Coverage                   179.773        20.820
+Median                        3928             0
+Mean                          3908            76
+N50                           3930          3840
+Minimum                       3114             0
+Maximum                       4900          4029
+
+                                     --------corrected---------  ----------rescued----------
+                          evidence                     expected                     expected
+category                     reads            raw     corrected            raw     corrected
+-------------------- -------------  ------------- -------------  ------------- -------------
+Number of Reads                255             51            51              2             2
+Number of Bases             991433         204947        203753           7753          7676
+Coverage                   198.287         40.989        40.751          1.551         1.535
+Median                        3917           4005          3990           3930          3925
+Mean                          3887           4018          3995           3876          3838
+N50                           3923           4005          3991              0             0
+Minimum                       3025           3969          3962           3823          3751
+Maximum                       4900           4523          4046           3930          3925
+
+                     --------uncorrected--------
+                                        expected
+category                       raw     corrected
+-------------------- ------------- -------------
+Number of Reads               1546          1546
+Number of Bases             790267        552317
+Coverage                   158.053       110.463
+Median                           0             0
+Mean                           511           357
+N50                           3895          3877
+Minimum                          0             0
+Maximum                       4900          4056
+
+Maximum Memory           571778420

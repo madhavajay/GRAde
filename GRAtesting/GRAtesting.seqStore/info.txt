@@ -1,0 +1,11 @@
+     Reads        Bases Read Type
+---------- ------------ ----------------------------------------
+      1599            - total-reads
+       258      1002967 raw
+         0            0 raw-trimmed
+       258       727114 raw-compressed
+         0            0 raw-compressed-trimmed
+        53       211444 corrected
+         0            0 corrected-trimmed
+        53       152600 corrected-compressed
+         0            0 corrected-compressed-trimmed

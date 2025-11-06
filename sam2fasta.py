@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import sys
 
@@ -8,4 +8,4 @@ with open(infile) as f:
     for line in f:
         if not line.startswith("@"):
             data = line.strip().split("\t")
-            print ">%s\n%s" % (data[0], data[9])
+            print(">{}\n{}".format(data[0], data[9]))

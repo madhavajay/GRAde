@@ -1,0 +1,45 @@
+
+Found perl (from '/Users/madhavajay/micromamba/envs/grade/bin/perl'):
+  /Users/madhavajay/micromamba/envs/grade/bin/perl
+  This is perl 5, version 32, subversion 1 (v5.32.1) built for darwin-thread-multi-2level
+
+Found java (from '/Users/madhavajay/micromamba/envs/grade/lib/jvm/bin/java'):
+  /Users/madhavajay/micromamba/envs/grade/lib/jvm/bin/java
+  openjdk version "25.0.1" 2025-10-21 LTS
+
+Found canu (from '/Users/madhavajay/micromamba/envs/grade/bin/canu'):
+  /Users/madhavajay/micromamba/envs/grade/bin/canu
+  canu master +27 changes (r10515 2a41e933b8de6ed66723d75d36dd071b46d2c347)
+
+Running job 1 based on command line options.
+
+Found 1 command tree.
+
+PROCESSING TREE #1 using 4 threads.
+  opGreaterThan
+    threshold=1
+    opUnionSum
+      ./GRAtesting.01.meryl
+    output to GRAtesting.ms16.WORKING
+
+Cleaning up.
+
+Bye.
+
+Found 1 command tree.
+
+Found 1 command tree.
+
+PROCESSING TREE #1 using 4 threads.
+  opAtLeast
+    threshold=1001
+    opAtLeast
+      word-frequenct=0.000000
+      ./GRAtesting.ms16
+    print to ./GRAtesting.ms16.##.dump
+
+Cleaning up.
+
+Bye.
+
+Found 1 command tree.

@@ -1,0 +1,38 @@
+
+Found perl (from '/Users/madhavajay/micromamba/envs/grade/bin/perl'):
+  /Users/madhavajay/micromamba/envs/grade/bin/perl
+  This is perl 5, version 32, subversion 1 (v5.32.1) built for darwin-thread-multi-2level
+
+Found java (from '/Users/madhavajay/micromamba/envs/grade/lib/jvm/bin/java'):
+  /Users/madhavajay/micromamba/envs/grade/lib/jvm/bin/java
+  openjdk version "25.0.1" 2025-10-21 LTS
+
+Found canu (from '/Users/madhavajay/micromamba/envs/grade/bin/canu'):
+  /Users/madhavajay/micromamba/envs/grade/bin/canu
+  canu master +27 changes (r10515 2a41e933b8de6ed66723d75d36dd071b46d2c347)
+
+
+Creating library 'GRAtesting.filtered' for Nanopore raw reads.
+
+               reads               bases
+---------- --------- ------ ------------ ------
+Loaded          1599 100.0%      6228494 100.0%  /Users/madhavajay/dev/grade3/GRAde/GRAtesting/GRAtesting.filtered.fastq
+
+
+All reads processed.
+
+               reads               bases
+---------- --------- ------ ------------ ------
+Loaded          1599 100.0%      6228494 100.0%
+
+
+EXCESSIVE COVERAGE DETECTED.  Sampling reads.
+
+For genome size of         5000 bases,
+            retain      1000000 bases (200.00X coverage).
+
+Found         1599 reads with      6228494 bases (1245.70X coverage).
+Dropped       1341 reads with      5225527 bases (1045.11X coverage).
+Retained       258 reads with      1002967 bases (200.59X coverage).
+
+Bye.

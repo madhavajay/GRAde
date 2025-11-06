@@ -1,0 +1,53 @@
+
+-- SCANNING INPUTS --
+
+   Moverlaps
+------------ ----------------------------------------
+       0.033          1-overlapper/results/000001.ovb
+------------ ----------------------------------------
+       0.033 Moverlaps in inputs
+       0.066 Moverlaps to sort
+
+
+Allocating space for 66448 overlaps.
+
+
+-- LOADING OVERLAPS --
+
+       Input       Loaded  Percent  Percent
+   Moverlaps    Moverlaps   Loaded Complete
+------------ ------------ -------- -------- ----------------------------------------
+       0.000        0.000    0.00%  100.00%          1-overlapper/results/000001.ovb
+------------ ------------ -------- -------- ----------------------------------------
+       0.066        0.066  100.00%  100.00%
+
+-- OVERLAP FILTERING --
+
+TRIMMING OVERLAPS
+Saved      66448 trimming overlaps
+Discarded  0 don't care
+
+UNITIGGING OVERLAPS
+Saved      66448 unitigging overlaps
+
+Discarded  0 low quality, more than 1.0000 fraction error
+Discarded  0 opposite orientation
+
+
+-- SORT OVERLAPS --
+
+
+-- OUTPUT OVERLAPS --
+
+Created ovStore './GRAtesting.ovlStore.BUILDING' with 66448 overlaps for reads from 2 to 1594.
+
+-- TEST STORE --
+
+Loaded    257 overlaps for read      2
+Loaded    258 overlaps for read    414
+Loaded    258 overlaps for read    820
+Loaded    258 overlaps for read   1203
+Loaded    254 overlaps for read   1594
+Success!  Found 258 reads with 66448 overlaps out of 1599 reads total.
+
+Bye.
